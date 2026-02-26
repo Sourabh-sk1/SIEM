@@ -367,23 +367,3 @@ pip install -r requirements-dev.txt  # Development dependencies
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-## 🙏 Acknowledgments
-
-- **Flask Team**: Excellent web framework
-- **Chart.js**: Beautiful data visualization
-- **Font Awesome**: Professional icons
-- **Inter Font Family**: Clean typography
-- **Security Community**: Inspiration and best practices
-
-## 📞 Support
-
-For support and questions:
-- **Issues**: Create GitHub issues
-- **Documentation**: Check this README first
-- **Community**: Join our discussions
-
----
-
-**Mini SIEM** - Professional Security Monitoring Made Simple
-
-*Built with ❤️ for the cybersecurity community*
