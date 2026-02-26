@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mini SIEM – Security Event Dashboard</title>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Styles -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="theme-light">
+    <!-- Mobile Header -->
+    <div class="mobile-header">
+        <button class="hamburger" onclick="dashboard.toggleMobileMenu()">
+            <i class="fas fa-bars"></i>
+        </button>
+        <div class="mobile-logo">
+            <i class="fas fa-shield-alt"></i>
+            <span>Mini SIEM</span>
+        </div>
+        <button class="btn-icon" onclick="dashboard.toggleTheme()">
+            <i class="fas fa-moon"></i>
+        </button>
+    </div>
+
+    <!-- Top Navigation Bar -->
+    <nav class="navbar" id="navbar">
+        <div class="navbar-brand">
+            <i class="fas fa-shield-alt"></i>
+            <span>Mini SIEM</span>
+        </div>
+        <div class="navbar-title">
+            <h1>Security Event Dashboard</h1>
+        </div>
+        <div class="navbar-menu" id="nav-menu">
+            <a href="#" class="menu-item active" data-section="dashboard" onclick="dashboard.switchSection('dashboard', this)">
+                <i class="fas fa-th-large"></i>
+                <span>Dashboard</span>
+            </a>
+            <a href="#" class="menu-item" data-section="events" onclick="dashboard.switchSection('events', this)">
+                <i class="fas fa-list-alt"></i>
+                <span>Events</span>
+            </a>
+            <a href="#" class="menu-item" data-section="rules" onclick="dashboard.switchSection('rules', this)">
+                <i class="fas fa-cog"></i>
+                <span>Rules</span>
+            </a>
+            <a href="#" class="menu-item" data-section="nodes" onclick="dashboard.switchSection('nodes', this)">
+                <i class="fas fa-server"></i>
+                <span>Nodes</span>
+            </a>
+        </div>
+        <div class="navbar-actions">
+            <button class="btn-icon" onclick="dashboard.refreshAll()" title="Refresh Data">
+                <i class="fas fa-sync-alt"></i>
+            </button>
+            <button class="btn-icon" onclick="dashboard.toggleTheme()" title="Toggle Theme">
+                <i class="fas fa-moon"></i>
+            </button>
+            <div class="user-info" onclick="dashboard.showUserMenu()">
+                <i class="fas fa-user-circle"></i>
+                <span>Admin</span>
+                <i class="fas fa-chevron-down"></i>
+            </div>
+        </div>
+    </nav>
+
+    <!-- User Dropdown Menu -->
+    <div class="user-dropdown" id="user-dropdown">
+        <div class="dropdown-item">
+            <i class="fas fa-user"></i>
+            <span>Profile</span>
+        </div>
+        <div class="dropdown-item">
+            <i class="fas fa-cog"></i>
+            <span>Settings</span>
+        </div>
+        <div class="dropdown-item">
+            <i class="fas fa-sign-out-alt"></i>
+            <span>Logout</span>
+        </div>
+    </div>
+
+    <!-- Main Dashboard Content -->
+    <main class="dashboard-container" id="dashboard-container">
+        
+        <!-- Dashboard Section -->
+        <section class="section active" id="section-dashboard">
+            <!-- Timestamp Display -->
+            <div class="dashboard-header">
+                <div class="timestamp">
+                    <i class="far fa-clock"></i>
+                    Last Updated: <span id="last-updated">--:--:--</span>
+                </div>
+                <div class="header-controls">
+                    <button class="btn btn-secondary" onclick="dashboard.clearFilters()">
+                        <i class="fas fa-times"></i>
+                        Clear Filters
+                    </button>
+                    <select id="time-range-select" onchange="dashboard.changeTimeRange()">
+                        <option value="6">Last 6 Hours</option>
+                        <option value="12" selected>Last 12 Hours</option>
+                        <option value="24">Last 24 Hours</option>
+                        <option value="48">Last 48 Hours</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- A. Summary Metric Cards -->
+            <section class="metrics-row">
+                <div class="metric-card clickable" onclick="dashboard.openMetricDetail('total-events')" data-metric="events">
+                    <div class="metric-icon events">
+                        <i class="fas fa-list-alt"></i>
+                    </div>
+                    <div class="metric-content">
+                        <span class="metric-label">Total Events</span>
+                        <span class="metric-value" id="metric-total-events">0</span>
+                        <span class="metric-trend positive">
+                            <i class="fas fa-arrow-up"></i> Real-time monitoring
+                        </span>
+                    </div>
+                    <div class="metric-action">
+                        <i class="fas fa-chevron-right"></i>
+                    </div>
+                </div>
+
+                <div class="metric-card clickable" onclick="dashboard.openMetricDetail('failed-logins')" data-metric="failed">
+                    <div class="metric-icon failed">
+                        <i class="fas fa-times-circle"></i>
+                    </div>
+                    <div class="metric-content">
+                        <span class="metric-label">Failed Logins</span>
+                        <span class="metric-value" id="metric-failed-logins">0</span>
+                        <span class="metric-trend negative">
+                            <i class="fas fa-exclamation-triangle"></i> Attention Required
+                        </span>
+                    </div>
+                    <div class="metric-action">
+                        <i class="fas fa-chevron-right"></i>
+                    </div>
+                </div>
+
+                <div class="metric-card clickable" onclick="dashboard.openMetricDetail('intrusions')" data-metric="intrusions">
+                    <div class="metric-icon intrusions">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <div class="metric-content">
+                        <span class="metric-label">Detected Intrusions</span>
+                        <span class="metric-value" id="metric-intrusions">0</span>
+                        <span class="metric-trend negative">
+                            <i class="fas fa-shield-alt"></i> Security Alerts
+                        </span>
+                    </div>
+                    <div class="metric-action">
+                        <i class="fas fa-chevron-right"></i>
+                    </div>
+                </div>
+
+                <div class="metric-card clickable" onclick="dashboard.openMetricDetail('unique-ips')" data-metric="ips">
+                    <div class="metric-icon ips">
+                        <i class="fas fa-globe"></i>
+                    </div>
+                    <div class="metric-content">
+                        <span class="metric-label">Unique Source IPs</span>
+                        <span class="metric-value" id="metric-unique-ips">0</span>
+                        <span class="metric-trend neutral">
+                            <i class="fas fa-server"></i> Active Sources
+                        </span>
+                    </div>
+                    <div class="metric-action">
+                        <i class="fas fa-chevron-right"></i>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Charts Row 1 -->
+            <section class="charts-grid">
+                <div class="chart-card large">
+                    <div class="card-header">
+                        <h2><i class="fas fa-chart-line"></i> All Events – Last 12 Hours</h2>
+                        <div class="card-actions">
+                            <button class="btn-icon-sm" onclick="dashboard.zoomChart('eventTrend')" title="Zoom">
+                                <i class="fas fa-expand"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="event-trend-chart" onclick="dashboard.showChartDetail('eventTrend')"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-chart-pie"></i> Events by Type</h2>
+                    </div>
+                    <div class="card-body doughnut-container">
+                        <canvas id="events-by-type-chart" onclick="dashboard.filterByChartSegment('eventsByType')"></canvas>
+                    </div>
+                    <div class="card-legend" id="events-by-type-legend"></div>
+                </div>
+            </section>
+
+            <!-- Charts Row 2 -->
+            <section class="charts-grid">
+                <div class="chart-card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-user-times"></i> Logon Failures by User</h2>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="failures-by-user-chart" onclick="dashboard.filterByUser(event, this)"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-shield-alt"></i> Security Levels</h2>
+                    </div>
+                    <div class="card-body doughnut-container">
+                        <canvas id="security-levels-chart" onclick="dashboard.filterBySecurityLevel(event, this)"></canvas>
+                    </div>
+                    <div class="card-legend" id="security-levels-legend"></div>
+                </div>
+            </section>
+
+            <!-- Charts Row 3 -->
+            <section class="charts-grid">
+                <div class="chart-card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-desktop"></i> Failures by Source IP</h2>
+                    </div>
+                    <div class="card-body doughnut-container">
+                        <canvas id="failures-by-ip-chart" onclick="dashboard.filterByIP(event, this)"></canvas>
+                    </div>
+                    <div class="card-legend" id="failures-by-ip-legend"></div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-exclamation-triangle"></i> Alert Severity</h2>
+                    </div>
+                    <div class="card-body doughnut-container">
+                        <canvas id="alert-severity-chart" onclick="dashboard.filterBySeverity(event, this)"></canvas>
+                    </div>
+                    <div class="card-legend" id="alert-severity-legend"></div>
+                </div>
+            </section>
+        </section>
+
+        <!-- Events Section -->
+        <section class="section" id="section-events">
+            <div class="section-header">
+                <h2><i class="fas fa-list-alt"></i> Security Events</h2>
+                <p>Detailed view of all security events and alerts</p>
+            </div>
+            
+            <div class="table-section">
+                <div class="card-header">
+                    <h2><i class="fas fa-filter"></i> Filters</h2>
+                    <div class="table-actions">
+                        <input type="text" id="event-search" placeholder="Search events..." onkeyup="dashboard.filterTable()">
+                        <select id="event-type-filter" onchange="dashboard.filterTable()">
+                            <option value="all">All Types</option>
+                            <option value="Login Success">Login Success</option>
+                            <option value="Login Failed">Login Failed</option>
+                            <option value="Brute Force">Brute Force</option>
+                            <option value="Suspicious Time">Suspicious Time</option>
+                        </select>
+                        <select id="event-status-filter" onchange="dashboard.filterTable()">
+                            <option value="all">All Status</option>
+                            <option value="normal">Normal</option>
+                            <option value="alert">Alert</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table class="events-table" id="events-table">
+                        <thead>
+                            <tr>
+                                <th class="sortable" onclick="dashboard.sortTable('time')">
+                                    Time <i class="fas fa-sort"></i>
+                                </th>
+                                <th class="sortable" onclick="dashboard.sortTable('username')">
+                                    Username <i class="fas fa-sort"></i>
+                                </th>
+                                <th class="sortable" onclick="dashboard.sortTable('ip')">
+                                    Source IP <i class="fas fa-sort"></i>
+                                </th>
+                                <th class="sortable" onclick="dashboard.sortTable('type')">
+                                    Event Type <i class="fas fa-sort"></i>
+                                </th>
+                                <th class="sortable" onclick="dashboard.sortTable('status')">
+                                    Status <i class="fas fa-sort"></i>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody id="events-tbody">
+                        </tbody>
+                    </table>
+                </div>
+                <div class="table-footer">
+                    <span id="events-count">Showing 0 events</span>
+                    <div class="pagination">
+                        <button class="btn-page" onclick="dashboard.prevPage()">
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                        <span id="page-info">Page 1 of 1</span>
+                        <button class="btn-page" onclick="dashboard.nextPage()">
+                            <i class="fas fa-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Rules Section -->
+        <section class="section" id="section-rules">
+            <div class="section-header">
+                <h2><i class="fas fa-cog"></i> Detection Rules</h2>
+                <p>Active detection rules and their current status</p>
+            </div>
+            <div class="rules-grid" id="rules-grid">
+                <!-- Populated by JavaScript -->
+            </div>
+        </section>
+
+        <!-- Nodes Section -->
+        <section class="section" id="section-nodes">
+            <div class="section-header">
+                <h2><i class="fas fa-server"></i> Monitored Nodes</h2>
+                <p>Overview of all monitored systems and their status</p>
+            </div>
+            <div class="nodes-grid" id="nodes-grid">
+                <!-- Populated by JavaScript -->
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal Overlay -->
+    <div class="modal-overlay" id="modal-overlay" onclick="dashboard.closeModal()">
+        <div class="modal" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h3 id="modal-title">Modal Title</h3>
+                <button class="modal-close" onclick="dashboard.closeModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="modal-body">
+                <!-- Dynamic content -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="dashboard.closeModal()">Close</button>
+                <button class="btn btn-primary" onclick="dashboard.exportData()">
+                    <i class="fas fa-download"></i> Export
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- Footer -->
+    <footer class="dashboard-footer">
+        <div class="footer-left">
+            <i class="fas fa-shield-alt"></i>
+            <span>Mini SIEM v1.0</span>
+        </div>
+        <div class="footer-center">
+            <span class="status-indicator">
+                <span class="status-dot pulse"></span>
+                System Operational
+            </span>
+            <span class="footer-info">
+                <i class="fas fa-database"></i>
+                <span id="db-status">Connected</span>
+            </span>
+            <span class="footer-info">
+                <i class="fas fa-clock"></i>
+                <span id="uptime">Uptime: 2h 34m</span>
+            </span>
+        </div>
+        <div class="footer-right">
+            <span>© 2024 Security Operations</span>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
+
